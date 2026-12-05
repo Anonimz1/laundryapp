@@ -94,9 +94,9 @@ Skema `laundry_db` diimplementasikan menggunakan mesin penyimpanan **InnoDB** un
 ### 1.2 Implementasi Keamanan Role-Based Access Control (RBAC)
 
 Aplikasi dan pelaporan menerapkan prinsip *least privilege* melalui 3 role MySQL:
-- **`app_kasir` (`role_kasir`)**: membaca view operasional (`v_nota`, `v_pesanan_belum_lunas`, `v_stok_menipis`, `v_rincian_pesanan`, `v_item_jual`, `v_cicilan`, `v_lacak_status`), tabel `state` & `pelanggan`, serta menjalankan prosedur transaksi kasir (`buat_pesanan`, `tambah_layanan`, `tambah_produk`, `tambah_pengiriman`, `ubah_status_cucian`, `ubah_status_pengiriman`, `catat_pembayaran`, `cari_pelanggan`, `lacak_pesanan`).
-- **`app_laporan` (`role_laporan`)**: hanya membaca ringkasan analitik (`v_omzet_bulanan`, `v_laba_bulanan`, `v_stok_menipis`, `v_riwayat_harga`) dan `v_pelanggan_samar` (nomor HP disamarkan `0812****801`), tanpa akses ke tabel `pelanggan` asli maupun tabel transaksi mentah.
-- **`app_pemilik` (`role_pemilik`)**: mewarisi `role_kasir` dan `role_laporan`, membaca seluruh tabel `laundry_db.*`, mengubah harga master (`UPDATE (harga)` pada `layanan` dan `produk`), serta menjalankan `catat_pengeluaran`, `batalkan_pembayaran`, dan `laporan_omzet`.
+- **`app_kasir` (`role_kasir`)**: memiliki hak `SELECT, INSERT, UPDATE` pada tabel `pelanggan`, `SELECT` pada tabel `state` dan view operasional (`v_nota`, `v_pesanan_belum_lunas`, `v_stok_menipis`, `v_rincian_pesanan`, `v_item_jual`, `v_cicilan`, `v_lacak_status`), serta `EXECUTE` pada prosedur transaksi kasir (`buat_pesanan`, `tambah_layanan`, `tambah_produk`, `tambah_pengiriman`, `ubah_status_cucian`, `ubah_status_pengiriman`, `catat_pembayaran`, `cari_pelanggan`, `lacak_pesanan`) dan fungsi `sisa_tagihan`.
+- **`app_laporan` (`role_laporan`)**: hanya membaca ringkasan analitik (`v_omzet_bulanan`, `v_laba_bulanan`, `v_stok_menipis`, `v_riwayat_harga`) dan `v_pelanggan_samar` (nomor HP disamarkan `0812****801`), serta `EXECUTE` pada fungsi periode (`omzet_periode`, `pengeluaran_periode`, `laba_periode`), tanpa akses ke tabel `pelanggan` asli maupun tabel transaksi mentah.
+- **`app_pemilik` (`role_pemilik`)**: mewarisi `role_kasir` dan `role_laporan`, membaca seluruh tabel `laundry_db.*`, mengubah harga master (`UPDATE (harga)` pada `layanan` dan `produk`), menghapus data master/biaya (`DELETE` pada `pelanggan` dan `pengeluaran`), serta menjalankan `catat_pengeluaran`, `batalkan_pembayaran`, dan `laporan_omzet`.
 
 ![Gambar 3. Keluaran terminal asli `mysql` yang membuktikan konfigurasi 3 akun (`app_kasir`, `app_laporan`, `app_pemilik`) serta rincian hak akses minimum masing-masing role (`role_kasir`, `role_laporan`, `role_pemilik`).](screenshots/03_db_rbac_users.png)
 *Gambar 3. Keluaran terminal asli `mysql` yang membuktikan konfigurasi 3 akun (`app_kasir`, `app_laporan`, `app_pemilik`) serta rincian hak akses minimum masing-masing role (`role_kasir`, `role_laporan`, `role_pemilik`).*
@@ -107,7 +107,7 @@ Aplikasi dan pelaporan menerapkan prinsip *least privilege* melalui 3 role MySQL
 
 Seluruh 13 tabel hasil normalisasi Laporan Tahap I telah terisi data transaksi.
 
-> **Catatan Kesesuaian Data Operasional vs Skrip Seed:** Database `laundry_db` yang aktif saat verifikasi akhir (**Gambar 1**, `ANALYZE TABLE` + `SELECT COUNT(*)`) memuat **13 pesanan** dan **84 baris `status_transaksi`** (nota `#103` telah berstatus `Selesai` dan `Lunas` pada `1/12/2026` sementara pengiriman `antar`-nya masih `Dijadwalkan`). Adapun **Gambar 4–8** diambil pada snapshot operasional sebelumnya (12 pesanan, 81 baris `status_transaksi`), sedangkan menjalankan skrip awal `step basis data/4. project sql.sql` secara bersih menghasilkan **9 baris** seed awal (`#101–#109`) dengan nota `#103` masih berstatus `Dicuci` dan cicilan pertama `Rp30.000`.
+> **Catatan Kesesuaian Data Operasional vs Skrip Seed:** Database `laundry_db` yang aktif saat verifikasi akhir (**Gambar 1**, `ANALYZE TABLE` + `SELECT COUNT(*)`) memuat **13 pesanan** dan **84 baris `status_transaksi`** (nota `#103` telah berstatus `Selesai` dan `Lunas` pada `1/12/2026` sementara pengiriman `antar`-nya masih `Dijadwalkan`). Adapun **Gambar 4–13** (isi tabel dan hasil kueri `A1–A20` serta `B1–B8`) diambil pada snapshot operasional sebelumnya (12 pesanan, 81 baris `status_transaksi`), sedangkan menjalankan skrip awal `step basis data/4. project sql.sql` secara bersih menghasilkan **9 baris** seed awal (`#101–#109`) dengan nota `#103` masih berstatus `Dicuci` dan cicilan pertama `Rp30.000`.
 
 | No | Nama Tabel | Peran & Batasan Kunci | Jumlah Baris Aktual (Gambar 1) |
 |---|---|---|---|
@@ -317,7 +317,7 @@ Setelah seluruh pengujian Tahap 7 dijalankan, ditemukan beberapa ketidaksesuaian
 2. **Penggantian Bukti Non-Terminal, Penghapusan Kebocoran Kredensial, & Perluasan Uji Tahap 7**
    - **Masalah (Sebelum Perbaikan):** Gambar 1, 2, 3, dan 29 pada draf awal menggunakan panel ringkasan visual non-terminal (dengan `AUTO_INCREMENT` versi lama dan 5 role MySQL), sempat terjadi kebocoran argumen `-p` pada log error PowerShell di Gambar 2, tabel uji belum memakai format `Input / Expected / Actual`, serta belum memuat uji PK duplikat, FK tidak valid, CHECK constraint, input valid, dan CRUD aplikasi pada lebih dari satu modul.
    - **Perbaikan:** Menjalankan langsung perintah `mysql` (`check_schema.sql`, `check_routines.sql`, `check_rbac.sql`, `t12_to_t16_tests.sql`) menggunakan variabel lingkungan `MYSQL_PWD` (tanpa argumen kata sandi di CLI) serta `node run_app_tests.js` dengan tambahan CRUD `/layanan`, lalu merender keluaran terminal teks polos ke **Gambar 1, 2, 3, 27, dan 29**.
-   - **Hasil (Sesudah Perbaikan):** Seluruh gambar bukti terminal bebas dari kata sandi, `AUTO_INCREMENT` pada **Gambar 1** (`pelanggan=12`, `layanan=4`, `pesanan=128`) konsisten dengan log uji `APP-14`, `APP-17`, dan `T16`, **Gambar 3** hanya menampilkan 3 role dan 3 akun proyek, serta seluruh 16 uji DB (`T1–T16`), 5 uji RBAC (`RBAC-1–RBAC-5`), dan 19 uji integrasi & CRUD aplikasi (`APP-1–APP-19`) berstatus **100% PASS**.
+   - **Hasil (Sesudah Perbaikan):** Seluruh gambar bukti terminal bebas dari kata sandi, `AUTO_INCREMENT` pada **Gambar 1** (`pelanggan=13`, `layanan=5`, `pesanan=128`) konsisten dengan kondisi pasca-uji `APP-14` (`ID=12`), `APP-17` (`ID=4`), dan `T16` (`id_pesanan=127`), **Gambar 3** hanya menampilkan 3 role dan 3 akun proyek beserta rincian hak aksesnya, serta seluruh 16 uji DB (`T1–T16`), 5 uji RBAC (`RBAC-1–RBAC-5`), dan 19 uji integrasi & CRUD aplikasi (`APP-1–APP-19`) berstatus **100% PASS**.
 
 ---
 
@@ -330,7 +330,7 @@ Setelah seluruh pengujian Tahap 7 dijalankan, ditemukan beberapa ketidaksesuaian
 
 ---
 
-## Lampiran: Cuplikan Kode Kueri SQL (`A1–A20` dan `B1–B10`)
+## Lampiran: Cuplikan Kode Kueri SQL (A1–A20 dan B1–B10)
 
 Berikut adalah kueri representatif dari [`step basis data/5. query.sql`](https://github.com/Anonimz1/laundryapp/blob/main/step%20basis%20data/5.%20query.sql) (seluruh 20 kueri analitik `A1–A20` dan 10 kueri DML `B1–B10` tersedia lengkap pada berkas tersebut di repositori GitHub):
 
