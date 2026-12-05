@@ -1,8 +1,8 @@
 -- =====================================================================
 -- STAGE 5: SQL IMPLEMENTATION - Clean Up Laundry
--- DBMS: MySQL 8.0+. Jalankan SETELAH project_database.sql:
---     mysql -u root -p laundry_db < stage5_query_sql.sql
--- Tiap kueri diberi kode (A1..A17) dan kebutuhan informasi yang dijawabnya
+-- DBMS: MySQL 8.0+. Jalankan SETELAH "4. project sql.sql":
+--     mysql -u root -p laundry_db < "step basis data/5. query.sql"
+-- Tiap kueri diberi kode (A1..A20) dan kebutuhan informasi yang dijawabnya
 -- (nomor masalah mengikuti tabel keterlacakan Laporan (I) Tahap 3).
 --
 -- Skema yang dipakai: v3 (13 tabel; tanpa KATEGORI; ada STATE, STATUS_TRANSAKSI,
