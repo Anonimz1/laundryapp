@@ -1,0 +1,96 @@
+<%- include('../partials/header', { title: 'Layanan' }) %>
+
+<div class="top">
+  <div>
+    <h1>Daftar Layanan Laundry</h1>
+    <p class="sub"><%= rows.length %> jenis layanan cuci & setrika aktif</p>
+  </div>
+  <div class="actions">
+    <a class="pill-btn primary" href="/layanan/tambah"><svg class="ic"><use href="#i-tambah"/></svg>Tambah Layanan</a>
+  </div>
+</div>
+
+<% if (error) { %>
+  <div class="alert bad"><%= error %></div>
+<% } %>
+
+<% if (success) { %>
+  <div class="alert"><%= success %></div>
+<% } %>
+
+<!-- Banner Card Visual -->
+<div class="card" style="display: flex; align-items: center; gap: 20px; padding: 18px 24px; margin-bottom: 20px; background: linear-gradient(135deg, rgba(79, 70, 229, 0.08) 0%, rgba(99, 102, 241, 0.02) 100%); border: 1px solid rgba(79, 70, 229, 0.15);">
+  <img src="/img/ironing.png" alt="Layanan Cuci" style="width: 80px; height: 80px; object-fit: cover; border-radius: 14px; box-shadow: 0 4px 10px rgba(0,0,0,0.08);" onerror="this.style.display='none';">
+  <div>
+    <h3 style="font-size: 16px; font-weight: 700; margin-bottom: 4px; color: var(--ink);">Paket Layanan Clean Up Laundry</h3>
+    <p style="font-size: 13px; color: var(--muted); margin: 0;">Harga terintegrasi dengan tabel riwayat harga untuk menjamin konsistensi nota lama saat ada penyesuaian tarif.</p>
+  </div>
+</div>
+
+<table class="table">
+  <thead>
+    <tr>
+      <th>Nama Layanan</th>
+      <th>Tarif Satuan</th>
+      <th>Satuan</th>
+      <th>Estimasi Waktu</th>
+      <th style="text-align:right">Aksi</th>
+    </tr>
+  </thead>
+  <tbody>
+    <% if (rows.length === 0) { %>
+      <tr>
+        <td colspan="5" style="text-align: center;"><p class="empty">Belum ada data layanan</p></td>
+      </tr>
+    <% } else { %>
+      <% rows.forEach(row => { %>
+        <tr>
+          <td>
+            <div class="nm">
+              <div class="av soft"><svg class="ic"><use href="#i-layanan"/></svg></div>
+              <div>
+                <b><%= row.nama_layanan %></b>
+                <small style="color: var(--muted); display: block;">ID #<%= row.id_layanan %></small>
+              </div>
+            </div>
+          </td>
+          <td><b>Rp <%= Number(row.harga).toLocaleString('id-ID') %></b></td>
+          <td><span class="pill <%= row.satuan === 'kg' ? 'primary' : 'mute' %>"><%= row.satuan.toUpperCase() %></span></td>
+          <td><%= row.estimasi_hari %> hari kerja</td>
+          <td style="text-align:right">
+            <a href="/layanan/<%= row.id_layanan %>/edit" class="btn-link">Edit</a>
+            <form method="POST" action="/layanan/<%= row.id_layanan %>/hapus" style="display: inline;" onsubmit="return confirm('Yakin ingin menghapus layanan ini?')">
+              <button type="submit" class="link-danger">Hapus</button>
+            </form>
+          </td>
+        </tr>
+      <% }); %>
+    <% } %>
+  </tbody>
+</table>
+
+<% if (typeof riwayat !== 'undefined' && riwayat.length > 0) { %>
+  <section class="card" style="margin-top: 24px;">
+    <h3>Riwayat Perubahan Harga Layanan</h3>
+    <table class="table">
+      <thead>
+        <tr>
+          <th>Layanan</th>
+          <th>Tanggal Berlaku</th>
+          <th style="text-align:right">Harga</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% riwayat.forEach(r => { %>
+          <tr>
+            <td><b><%= r.nama %></b></td>
+            <td><%= new Date(r.tgl_berlaku).toLocaleDateString('id-ID') %></td>
+            <td style="text-align:right">Rp <%= Number(r.harga).toLocaleString('id-ID') %></td>
+          </tr>
+        <% }); %>
+      </tbody>
+    </table>
+  </section>
+<% } %>
+
+<%- include('../partials/footer') %>

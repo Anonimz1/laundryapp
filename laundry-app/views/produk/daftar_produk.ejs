@@ -1,0 +1,100 @@
+<%- include('../partials/header', { title: 'Produk' }) %>
+
+<div class="top">
+  <div>
+    <h1>Daftar Produk Toko</h1>
+    <p class="sub"><%= rows.length %> produk pembersih & pewangi laundry tersedia</p>
+  </div>
+  <div class="actions">
+    <a class="pill-btn primary" href="/produk/tambah"><svg class="ic"><use href="#i-tambah"/></svg>Tambah Produk</a>
+  </div>
+</div>
+
+<% if (error) { %>
+  <div class="alert bad"><%= error %></div>
+<% } %>
+
+<% if (success) { %>
+  <div class="alert"><%= success %></div>
+<% } %>
+
+<!-- Visual Card -->
+<div class="card" style="display: flex; align-items: center; gap: 20px; padding: 18px 24px; margin-bottom: 20px; background: linear-gradient(135deg, rgba(16, 185, 129, 0.08) 0%, rgba(5, 150, 105, 0.02) 100%); border: 1px solid rgba(16, 185, 129, 0.2);">
+  <img src="/img/linen.png" alt="Produk Laundry" style="width: 80px; height: 80px; object-fit: cover; border-radius: 14px; box-shadow: 0 4px 10px rgba(0,0,0,0.08);" onerror="this.style.display='none';">
+  <div>
+    <h3 style="font-size: 16px; font-weight: 700; margin-bottom: 4px; color: var(--ink);">Inventaris Produk & Bahan Pembersih</h3>
+    <p style="font-size: 13px; color: var(--muted); margin: 0;">Stok produk otomatis terpotong saat terjadi transaksi penjualan di pesanan laundry.</p>
+  </div>
+</div>
+
+<table class="table">
+  <thead>
+    <tr>
+      <th>Nama Produk</th>
+      <th>Harga Jual</th>
+      <th>Stok Tersedia</th>
+      <th>Status Stok</th>
+      <th style="text-align:right">Aksi</th>
+    </tr>
+  </thead>
+  <tbody>
+    <% if (rows.length === 0) { %>
+      <tr>
+        <td colspan="5" style="text-align: center;"><p class="empty">Belum ada data produk</p></td>
+      </tr>
+    <% } else { %>
+      <% rows.forEach(row => { %>
+        <tr>
+          <td>
+            <div class="nm">
+              <div class="av soft round"><svg class="ic"><use href="#i-produk"/></svg></div>
+              <div>
+                <b><%= row.nama_produk %></b>
+                <small style="color: var(--muted); display: block;">ID #<%= row.id_produk %></small>
+              </div>
+            </div>
+          </td>
+          <td><b>Rp <%= Number(row.harga).toLocaleString('id-ID') %></b></td>
+          <td><b><%= row.stok %></b> unit</td>
+          <td>
+            <span class="pill <%= row.stok < 5 ? (row.stok <= 1 ? 'bad' : 'warn') : '' %>">
+              <%= row.stok < 5 ? (row.stok <= 1 ? 'Kritis' : 'Menipis') : 'Aman' %>
+            </span>
+          </td>
+          <td style="text-align:right">
+            <a href="/produk/<%= row.id_produk %>/edit" class="btn-link">Edit</a>
+            <form method="POST" action="/produk/<%= row.id_produk %>/hapus" style="display: inline;" onsubmit="return confirm('Yakin ingin menghapus produk ini?')">
+              <button type="submit" class="link-danger">Hapus</button>
+            </form>
+          </td>
+        </tr>
+      <% }); %>
+    <% } %>
+  </tbody>
+</table>
+
+<% if (typeof riwayat !== 'undefined' && riwayat.length > 0) { %>
+  <section class="card" style="margin-top: 24px;">
+    <h3>Riwayat Perubahan Harga Produk</h3>
+    <table class="table">
+      <thead>
+        <tr>
+          <th>Produk</th>
+          <th>Tanggal Berlaku</th>
+          <th style="text-align:right">Harga</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% riwayat.forEach(r => { %>
+          <tr>
+            <td><b><%= r.nama %></b></td>
+            <td><%= new Date(r.tgl_berlaku).toLocaleDateString('id-ID') %></td>
+            <td style="text-align:right">Rp <%= Number(r.harga).toLocaleString('id-ID') %></td>
+          </tr>
+        <% }); %>
+      </tbody>
+    </table>
+  </section>
+<% } %>
+
+<%- include('../partials/footer') %>

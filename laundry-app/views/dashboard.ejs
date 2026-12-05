@@ -1,0 +1,314 @@
+<%- include('partials/header', { title: 'Dashboard' }) %>
+  <% const rp=n=> 'Rp ' + Number(n || 0).toLocaleString('id-ID');
+    const ringkas = n => {
+    const val = Number(n || 0);
+    if (val === 0) return '0';
+    if (val >= 1e6) return (val / 1e6).toFixed(1).replace('.0', '') + ' jt';
+    return Math.round(val / 1e3) + ' rb';
+    };
+    const namaBulan = b => ({
+    '01': 'Jan', '02': 'Feb', '03': 'Mar', '04': 'Apr',
+    '05': 'Mei', '06': 'Jun', '07': 'Jul', '08': 'Ags',
+    '09': 'Sep', '10': 'Okt', '11': 'Nov', '12': 'Des'
+    }[String(b).padStart(2, '0')] || b);
+
+    const ymax = data => {
+    if (!data || !data.length) return 1e5;
+    const m = Math.max(0, ...data.map(d => Number(d.nilai || 0)));
+    const step = m >= 1e6 ? 5e5 : 5e4;
+    return Math.max(step * 2, Math.ceil(m / step) * step);
+    };
+
+    const statusBayar = p => {
+    const total = Number(p.total || 0);
+    const dibayar = Number(p.dibayar || 0);
+    if (dibayar >= total && total > 0) return ['Lunas', ''];
+    if (dibayar > 0) return ['Sebagian', 'warn'];
+    return ['Belum bayar', 'bad'];
+    };
+
+    const kelasStatus = s => ({
+    diterima: 'mute',
+    dicuci: 'warn',
+    disetrika: 'warn',
+    siap: '',
+    selesai: ''
+    }[s] || '');
+
+    const labelStatus = s => ({
+    diterima: 'Diterima',
+    dicuci: 'Dicuci',
+    disetrika: 'Disetrika',
+    siap: 'Siap',
+    selesai: 'Selesai'
+    }[s] || (s ? s.charAt(0).toUpperCase() + s.slice(1) : '-'));
+
+    const daftarTerlaris = locals.terlaris || [];
+    const daftarTerbaru = locals.terbaru || [];
+    const daftarBayar = locals.bayar || [];
+    const daftarStok = locals.stok || [];
+    const daftarSeries = locals.series || [];
+
+    const maxOmzet = Math.max(1, ...daftarTerlaris.map(t => Number(t.omzet || 0)));
+    %>
+
+    <div class="top">
+      <div>
+        <h1>Dashboard Laundry</h1>
+        <p class="sub">Ringkasan operasional pesanan, pembayaran, dan stok Clean Up Laundry</p>
+      </div>
+      <div class="actions">
+        <a class="pill-btn mute" href="/laporan"><svg class="ic">
+            <use href="#i-unduh" />
+          </svg>Laporan</a>
+        <a class="pill-btn primary" href="/pesanan/tambah"><svg class="ic">
+            <use href="#i-tambah" />
+          </svg>Pesanan baru</a>
+        <a class="pill-btn <%= daftarStok.length > 0 ? 'badge-alert' : '' %>" href="/produk"><svg class="ic">
+            <use href="#i-bel" />
+          </svg>Stok menipis: <%= daftarStok.length %></a>
+      </div>
+    </div>
+
+    <!-- Hero Banner with Laundry Visual -->
+    <div class="hero-banner"
+      style="display: flex; align-items: center; justify-content: space-between; background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 60%, #312e81 100%); border: 1px solid rgba(255,255,255,0.08); border-radius: 20px; padding: 26px 32px; margin-bottom: 24px; color: white; position: relative; overflow: hidden; box-shadow: 0 10px 30px -10px rgba(15, 23, 42, 0.4);">
+      <div style="max-width: 58%; position: relative; z-index: 2;">
+        <span
+          style="display: inline-flex; align-items: center; gap: 6px; background: rgba(99, 102, 241, 0.2); border: 1px solid rgba(165, 180, 252, 0.3); color: #c7d2fe; padding: 4px 12px; border-radius: 20px; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 12px;">
+          <span style="width: 6px; height: 6px; border-radius: 50%; background: #38bdf8;"></span> Clean Up Laundry
+          Singaraja
+        </span>
+        <h2 style="font-size: 24px; font-weight: 800; line-height: 1.25; margin-bottom: 10px; color: #ffffff;">Layanan
+          Cuci & Setrika Bersih Higienis</h2>
+        <p style="color: #94a3b8; font-size: 13px; line-height: 1.6; margin-bottom: 18px;">Solusi laundry kiloan &
+          satuan terpercaya, didukung pencatatan nota otomatis, kurir antar-jemput 2 km, dan rekap keuangan akurat.</p>
+        <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+          <a href="/pesanan/tambah" class="pill-btn primary" style="box-shadow: 0 4px 12px rgba(79, 70, 229, 0.35);">+
+            Buat Pesanan Baru</a>
+          <a href="/pembayaran" class="pill-btn mute"
+            style="background: rgba(255,255,255,0.08); border-color: rgba(255,255,255,0.15); color: #f1f5f9;">Status
+            Kasir</a>
+        </div>
+      </div>
+      <div
+        style="position: absolute; right: 0; top: 0; bottom: 0; width: 44%; overflow: hidden; pointer-events: none; mask-image: linear-gradient(to left, rgba(0,0,0,0.95) 45%, rgba(0,0,0,0) 100%); -webkit-mask-image: linear-gradient(to left, rgba(0,0,0,0.95) 45%, rgba(0,0,0,0) 100%);">
+        <img src="/img/counter.png" alt="Clean Up Laundry"
+          style="width: 100%; height: 100%; object-fit: cover; object-position: center right;"
+          onerror="this.onerror=null; this.src='/img/banner.png';">
+      </div>
+    </div>
+
+    <div class="cards">
+      <!-- Pesanan terbaru -->
+      <section class="card">
+        <div class="card-h">
+          <div>
+            <h2>Pesanan terbaru</h2>
+            <p class="sub">5 pesanan masuk terakhir</p>
+          </div>
+          <a class="dots" href="/pesanan" aria-label="Semua pesanan"><svg class="ic">
+              <use href="#i-dots" />
+            </svg></a>
+        </div>
+        <% if (!daftarTerbaru.length) { %>
+          <p class="empty">Belum ada pesanan.</p>
+          <% } %>
+            <% daftarTerbaru.forEach(p=> { %>
+              <a class="row" href="/pesanan/<%= p.id_pesanan %>">
+                <div class="av">
+                  <%= (p.nama || '?' ).charAt(0).toUpperCase() %>
+                </div>
+                <div class="who"><b>
+                    <%= p.nama || 'Pelanggan' %>
+                  </b><small>#<%= p.id_pesanan %> · <%= rp(p.total) %></small></div>
+                <span class="pill <%= kelasStatus(p.status_cucian) %>">
+                  <%= labelStatus(p.status_cucian) %>
+                </span>
+              </a>
+              <% }) %>
+      </section>
+
+      <!-- Status pembayaran -->
+      <section class="card">
+        <div class="card-h">
+          <div>
+            <h2>Pembayaran</h2>
+            <p class="sub">Status tagihan pesanan terbaru</p>
+          </div>
+          <a class="dots" href="/pembayaran" aria-label="Semua pembayaran"><svg class="ic">
+              <use href="#i-dots" />
+            </svg></a>
+        </div>
+        <% if (!daftarBayar.length) { %>
+          <p class="empty">Belum ada tagihan.</p>
+          <% } %>
+            <% daftarBayar.forEach(p=> {
+              const [label, kelas] = statusBayar(p);
+              const total = Number(p.total || 0);
+              const dibayar = Number(p.dibayar || 0);
+              const sisa = Math.max(0, total - dibayar);
+              %>
+              <a class="row" href="/pesanan/<%= p.id_pesanan %>">
+                <div class="av round soft">
+                  <%= (p.nama || '?' ).charAt(0).toUpperCase() %>
+                </div>
+                <div class="who">
+                  <b>
+                    <%= p.nama || 'Pelanggan' %>
+                  </b>
+                  <small>#<%= p.id_pesanan %> · <%= rp(total) %>
+                        <% if (dibayar> 0 && sisa > 0) { %> · Sisa <%= rp(sisa) %>
+                            <% } %></small>
+                </div>
+                <span class="pill <%= kelas %>">
+                  <%= label %>
+                </span>
+              </a>
+              <% }) %>
+      </section>
+
+      <!-- Stok menipis -->
+      <section class="card">
+        <div class="card-h">
+          <div>
+            <h2>Stok menipis</h2>
+            <p class="sub">Produk dengan stok di bawah 5</p>
+          </div>
+          <a class="dots" href="/produk" aria-label="Semua produk"><svg class="ic">
+              <use href="#i-dots" />
+            </svg></a>
+        </div>
+        <% if (!daftarStok.length) { %>
+          <p class="empty">Semua stok aman.</p>
+          <% } %>
+            <% daftarStok.forEach(s=> { %>
+              <a class="row" href="/produk">
+                <div class="av round">
+                  <%= (s.nama_produk || '?' ).charAt(0).toUpperCase() %>
+                </div>
+                <div class="who"><b>
+                    <%= s.nama_produk %>
+                  </b><small>
+                    Stok hampir habis
+                  </small></div>
+                <span class="pill <%= Number(s.stok || 0) <= 1 ? 'bad' : 'warn' %>">Sisa <%= s.stok %></span>
+              </a>
+              <% }) %>
+      </section>
+    </div>
+
+    <div class="cards two">
+      <!-- Grafik omzet -->
+      <section class="card">
+        <div class="card-h">
+          <div>
+            <h2>Omzet 6 bulan</h2>
+            <p class="sub">Per bulan, dalam rupiah</p>
+          </div>
+          <div class="seg" id="seg">
+            <% daftarSeries.forEach((s, i)=> { %>
+              <button type="button" data-key="<%= s.key %>" class="<%= i === 0 ? 'on' : '' %>">
+                <%= s.label %>
+              </button>
+              <% }) %>
+          </div>
+        </div>
+        <% if (!daftarSeries.length) { %>
+          <p class="empty">Belum ada data grafik.</p>
+          <% } %>
+            <% daftarSeries.forEach((s, i)=> {
+              const top = ymax(s.data);
+              const dataArr = s.data || [];
+              %>
+              <div class="series" data-series="<%= s.key %>" <%=i ? 'hidden' : '' %>>
+                <div class="yl">
+                  <% [1, .75, .5, .25, 0].forEach(f=> { %><span>
+                      <%= ringkas(top * f) %>
+                    </span>
+                    <% }) %>
+                </div>
+                <div class="cols">
+                  <% dataArr.forEach(d=> {
+                    const val = Number(d.nilai || 0);
+                    const persen = Math.min(100, Math.max(0, Math.round(val / (top || 1) * 100)));
+                    const labelBulan = namaBulan(d.bulan);
+                    %>
+                    <div class="col" title="<%= labelBulan %>: <%= rp(val) %>"><i data-h="<%= persen %>"></i>
+                    </div>
+                    <% }) %>
+                </div>
+                <div class="xl">
+                  <% dataArr.forEach(d=> { %><span>
+                      <%= namaBulan(d.bulan) %>
+                    </span>
+                    <% }) %>
+                </div>
+              </div>
+              <% }) %>
+      </section>
+
+      <!-- Layanan terlaris -->
+      <section class="card">
+        <div class="card-h">
+          <div>
+            <h2>Layanan terlaris</h2>
+            <p class="sub">Berdasarkan omzet</p>
+          </div>
+          <a class="dots" href="/laporan" aria-label="Laporan lengkap"><svg class="ic">
+              <use href="#i-dots" />
+            </svg></a>
+        </div>
+        <div class="grid-row thead"><span>Layanan</span><span>Satuan</span><span>Porsi omzet</span><span
+            style="text-align:right">Omzet</span></div>
+        <% if (!daftarTerlaris.length) { %>
+          <p class="empty">Belum ada data penjualan.</p>
+          <% } %>
+            <% daftarTerlaris.forEach(t=> {
+              const omzetVal = Number(t.omzet || 0);
+              const persen = maxOmzet > 0 ? Math.min(100, Math.round(omzetVal / maxOmzet * 100)) : 0;
+              %>
+              <div class="grid-row trow">
+                <div class="nm">
+                  <div class="av soft"><svg class="ic">
+                      <use href="#i-layanan" />
+                    </svg></div>
+                  <div><b>
+                      <%= t.nama_layanan %>
+                    </b><small>Estimasi <%= t.estimasi_hari %> hari</small></div>
+                </div>
+                <span>
+                  <%= (t.satuan || 'kg' ).toUpperCase() %>
+                </span>
+                <div class="bar"><span>
+                    <%= Number(t.jml || 0) %>
+                  </span>
+                  <div class="t"><i data-w="<%= persen %>"></i></div><span>
+                    <%= persen %>%
+                  </span>
+                </div>
+                <div class="val">
+                  <%= ringkas(omzetVal) %>
+                </div>
+              </div>
+              <% }) %>
+      </section>
+    </div>
+
+    <script>
+      // Set tinggi dan lebar bar chart / progress bar
+      document.querySelectorAll('[data-h]').forEach(e => { e.style.height = e.dataset.h + '%'; });
+      document.querySelectorAll('[data-w]').forEach(e => { e.style.width = e.dataset.w + '%'; });
+
+      // Ganti seri grafik (Layanan / Produk)
+      const segEl = document.getElementById('seg');
+      if (segEl) {
+        segEl.addEventListener('click', e => {
+          const btn = e.target.closest('button');
+          if (!btn) return;
+          segEl.querySelectorAll('button').forEach(b => b.classList.toggle('on', b === btn));
+          document.querySelectorAll('.series').forEach(s => { s.hidden = s.dataset.series !== btn.dataset.key; });
+        });
+      }
+    </script>
+    <%- include('partials/footer') %>

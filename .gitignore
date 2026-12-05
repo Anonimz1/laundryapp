@@ -1,0 +1,7 @@
+node_modules/
+laundry-app/node_modules/
+.env
+laundry-app/.env
+*.log
+.DS_Store
+Thumbs.db

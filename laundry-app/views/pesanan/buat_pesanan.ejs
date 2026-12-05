@@ -1,0 +1,184 @@
+<%- include('../partials/header', { title: 'Buat Pesanan' }) %>
+
+<div class="top">
+  <div>
+    <h1>Buat Pesanan Baru</h1>
+    <p class="sub">Daftarkan pesanan laundry baru</p>
+  </div>
+  <div class="actions">
+    <a class="pill-btn mute" href="/pesanan">← Kembali</a>
+  </div>
+</div>
+
+<% if (error) { %>
+  <div class="alert bad"><%= error %></div>
+<% } %>
+
+<form action="/pesanan" method="POST" class="form">
+  <section class="card">
+    <h3>1. Informasi Pelanggan</h3>
+    <div class="form-group">
+      <label for="id_pelanggan">Pilih Pelanggan *</label>
+      <select id="id_pelanggan" name="id_pelanggan" required>
+        <option value="">-- Pilih Pelanggan --</option>
+        <% pelanggan.forEach(p => { %>
+          <option value="<%= p.id_pelanggan %>"><%= p.nama %> (<%= p.no_hp %>)</option>
+        <% }); %>
+      </select>
+    </div>
+  </section>
+
+  <section class="card">
+    <h3>2. Pilih Layanan</h3>
+    <div id="layanan-container">
+      <% layanan.forEach((l, index) => { %>
+        <div class="form-row" style="display: flex; align-items: center; gap: 1rem; margin-bottom: 0.75rem;">
+          <label style="flex: 1; margin: 0;">
+            <input type="checkbox" name="layanan_ids" value="<%= l.id_layanan %>" data-index="<%= index %>" data-harga="<%= l.harga %>" onchange="toggleLayanan(this)">
+            <b><%= l.nama_layanan %></b> - Rp <%= Number(l.harga).toLocaleString('id-ID') %>/<%= l.satuan %>
+          </label>
+          <input type="number" id="layanan_jumlah_<%= index %>" name="layanan_jumlah" step="0.01" min="0.1" placeholder="Jumlah" disabled style="width: 120px;">
+        </div>
+      <% }); %>
+    </div>
+  </section>
+
+  <section class="card">
+    <h3>3. Pilih Produk (Opsional)</h3>
+    <div id="produk-container">
+      <% if (produk.length === 0) { %>
+        <p class="empty">Tidak ada produk tersedia</p>
+      <% } else { %>
+        <% produk.forEach((pr, index) => { %>
+          <div class="form-row" style="display: flex; align-items: center; gap: 1rem; margin-bottom: 0.75rem;">
+            <label style="flex: 1; margin: 0;">
+              <input type="checkbox" name="produk_ids" value="<%= pr.id_produk %>" data-index="<%= index %>" data-harga="<%= pr.harga %>" onchange="toggleProduk(this)">
+              <b><%= pr.nama_produk %></b> - Rp <%= Number(pr.harga).toLocaleString('id-ID') %> <small>(Stok: <%= pr.stok %>)</small>
+            </label>
+            <input type="number" id="produk_qty_<%= index %>" name="produk_qty" min="1" max="<%= pr.stok %>" placeholder="Qty" disabled style="width: 100px;">
+          </div>
+        <% }); %>
+      <% } %>
+    </div>
+  </section>
+
+  <section class="card">
+    <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px;">
+      <div>
+        <h3>4. Layanan Antar-Jemput (Opsional)</h3>
+        <p class="sub" style="margin: 0;">Maksimal radius 2.0 km dari outlet Clean Up Laundry</p>
+      </div>
+      <img src="/img/courier.png" alt="Kurir Laundry" style="width: 54px; height: 54px; object-fit: cover; border-radius: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.1);" onerror="this.style.display='none';">
+    </div>
+    <div class="form-group" style="background: var(--bg); padding: 12px 16px; border-radius: 12px; border: 1px solid var(--line);">
+      <label style="font-weight: 600; cursor: pointer;">
+        <input type="checkbox" name="perlu_jemput" value="ya" onchange="toggleJemput(this)">
+        Penjemputan Cucian
+      </label>
+      <div style="display: flex; gap: 12px; margin-top: 10px; flex-wrap: wrap;">
+        <div>
+          <label for="jarak_jemput" style="display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px;">Jarak (km, maks 2.0)</label>
+          <input type="number" id="jarak_jemput" name="jarak_jemput" step="0.1" min="0.1" max="2.0" value="1.0" placeholder="1.0" disabled style="width: 150px;">
+        </div>
+        <div>
+          <label for="biaya_jemput" style="display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px;">Biaya Ongkir (Rp)</label>
+          <input type="text" inputmode="numeric" id="biaya_jemput" name="biaya_jemput" class="rupiah-input" value="5.000" placeholder="5.000" disabled style="width: 150px;">
+        </div>
+      </div>
+      <label for="alamat_jemput" style="display: block; font-size: 12px; color: var(--muted); margin-top: 10px; margin-bottom: 4px;">Alamat Penjemputan</label>
+      <textarea id="alamat_jemput" name="alamat_jemput" rows="2" placeholder="Masukkan alamat lengkap penjemputan" disabled style="width: 100%; border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; font-family: inherit; font-size: 13px;"></textarea>
+    </div>
+    <div class="form-group" style="background: var(--bg); padding: 12px 16px; border-radius: 12px; border: 1px solid var(--line); margin-top: 1rem;">
+      <div style="font-weight: 600; color: var(--muted);">Pengantaran Cucian Bersih (Antar)</div>
+      <p style="margin: 6px 0 0; font-size: 13px; color: var(--muted);">
+        Sesuai aturan basis data (<code>trg_kirim_bi</code>), jadwal <strong>antar</strong> hanya dapat ditambahkan melalui halaman <strong>Detail Pesanan</strong> setelah ada minimal satu pembayaran/cicilan terkonfirmasi.
+      </p>
+    </div>
+  </section>
+
+  <div class="form-actions" style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px;">
+    <div style="font-size: 15px;">
+      Estimasi Total: <strong id="estimasi-total" style="font-size: 18px; color: var(--brand, #4f46e5);">Rp 0</strong>
+    </div>
+    <div style="display: flex; gap: 10px;">
+      <a href="/pesanan" class="pill-btn mute">Batal</a>
+      <button type="submit" class="pill-btn primary"><svg class="ic"><use href="#i-tambah"/></svg>Buat Pesanan</button>
+    </div>
+  </div>
+</form>
+
+<script>
+  function toggleLayanan(checkbox) {
+    const input = document.getElementById('layanan_jumlah_' + checkbox.dataset.index);
+    input.disabled = !checkbox.checked;
+    input.required = checkbox.checked;
+    if (!checkbox.checked) input.value = '';
+    else if (!input.value) input.value = '1';
+    hitungTotal();
+  }
+
+  function toggleProduk(checkbox) {
+    const input = document.getElementById('produk_qty_' + checkbox.dataset.index);
+    input.disabled = !checkbox.checked;
+    input.required = checkbox.checked;
+    if (!checkbox.checked) input.value = '';
+    else if (!input.value) input.value = '1';
+    hitungTotal();
+  }
+
+  function toggleJemput(checkbox) {
+    const textarea = document.getElementById('alamat_jemput');
+    const jarak = document.getElementById('jarak_jemput');
+    const biaya = document.getElementById('biaya_jemput');
+    textarea.disabled = !checkbox.checked;
+    textarea.required = checkbox.checked;
+    jarak.disabled = !checkbox.checked;
+    biaya.disabled = !checkbox.checked;
+    if (!checkbox.checked) textarea.value = '';
+    hitungTotal();
+  }
+
+  function toggleAlamat(checkbox) {
+    const textarea = document.getElementById('alamat_antar');
+    const jarak = document.getElementById('jarak_antar');
+    const biaya = document.getElementById('biaya_antar');
+    textarea.disabled = !checkbox.checked;
+    textarea.required = checkbox.checked;
+    jarak.disabled = !checkbox.checked;
+    biaya.disabled = !checkbox.checked;
+    if (!checkbox.checked) textarea.value = '';
+    hitungTotal();
+  }
+
+  function hitungTotal() {
+    let total = 0;
+    document.querySelectorAll('input[name="layanan_ids"]:checked').forEach(cb => {
+      const idx = cb.dataset.index;
+      const qty = Number(document.getElementById('layanan_jumlah_' + idx)?.value || 0);
+      const harga = Number(cb.dataset.harga || 0);
+      total += qty * harga;
+    });
+    document.querySelectorAll('input[name="produk_ids"]:checked').forEach(cb => {
+      const idx = cb.dataset.index;
+      const qty = Number(document.getElementById('produk_qty_' + idx)?.value || 0);
+      const harga = Number(cb.dataset.harga || 0);
+      total += qty * harga;
+    });
+    const pj = document.querySelector('input[name="perlu_jemput"]');
+    if (pj && pj.checked) total += window.parseRupiah(document.getElementById('biaya_jemput')?.value);
+    const pa = document.querySelector('input[name="perlu_antar"]');
+    if (pa && pa.checked) total += window.parseRupiah(document.getElementById('biaya_antar')?.value);
+    document.getElementById('estimasi-total').textContent = 'Rp ' + Math.round(total).toLocaleString('id-ID');
+  }
+
+  document.querySelector('form.form').addEventListener('input', hitungTotal);
+  document.querySelector('form.form').addEventListener('submit', function(e) {
+    const checked = document.querySelectorAll('input[name="layanan_ids"]:checked');
+    if (checked.length === 0) {
+      e.preventDefault();
+      alert('Pilih minimal 1 layanan laundry terlebih dahulu.');
+    }
+  });
+</script>
+
+<%- include('../partials/footer') %>

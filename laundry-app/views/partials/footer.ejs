@@ -1,0 +1,28 @@
+  </main>
+</div>
+<script>
+  window.parseRupiah = function(v) {
+    return Number(String(v || '').replace(/\./g, '').replace(/[^\d]/g, '')) || 0;
+  };
+  window.formatRupiah = function(v) {
+    const raw = String(v ?? '').replace(/\.00$/, '').replace(/[^\d]/g, '');
+    return raw ? Number(raw).toLocaleString('id-ID') : '';
+  };
+  document.querySelectorAll('.rupiah-input').forEach(inp => {
+    if (inp.value) inp.value = window.formatRupiah(inp.value);
+    inp.addEventListener('input', () => {
+      inp.value = window.formatRupiah(inp.value);
+    });
+  });
+  document.addEventListener('submit', e => {
+    const form = e.target;
+    if (!form || !form.querySelectorAll) return;
+    form.querySelectorAll('.rupiah-input').forEach(inp => {
+      if (!inp.disabled && inp.value) {
+        inp.value = String(window.parseRupiah(inp.value));
+      }
+    });
+  });
+</script>
+</body>
+</html>

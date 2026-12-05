@@ -1,0 +1,40 @@
+<%- include('../partials/header', { title: (pelanggan ? 'Edit' : 'Tambah') + ' Pelanggan' }) %>
+
+<div class="top">
+  <div>
+    <h1><%= pelanggan ? 'Edit' : 'Tambah' %> Pelanggan</h1>
+    <p class="sub"><%= pelanggan ? 'Ubah kontak & alamat pelanggan' : 'Daftarkan pelanggan baru Clean Up Laundry' %></p>
+  </div>
+  <div class="actions">
+    <a class="pill-btn mute" href="/pelanggan">← Kembali</a>
+  </div>
+</div>
+
+<% if (error) { %>
+  <div class="alert bad"><%= error %></div>
+<% } %>
+
+<form action="<%= pelanggan ? `/pelanggan/${pelanggan.id_pelanggan}` : '/pelanggan' %>" method="POST" class="form card" style="max-width: 650px;">
+  <div class="form-group">
+    <label for="nama">Nama Lengkap *</label>
+    <input type="text" id="nama" name="nama" value="<%= pelanggan ? pelanggan.nama : '' %>" required placeholder="Contoh: Ni Made Sari">
+  </div>
+
+  <div class="form-group">
+    <label for="no_hp">No. HP / WhatsApp *</label>
+    <input type="text" id="no_hp" name="no_hp" value="<%= pelanggan ? pelanggan.no_hp : '' %>" required pattern="[0-9]{10,15}" title="Nomor HP harus 10-15 digit angka" placeholder="08xxxxxxxxxx">
+    <small style="color: var(--muted); margin-top: 4px; display: block;">No HP unik digunakan untuk pelacakan status cucian mandiri.</small>
+  </div>
+
+  <div class="form-group">
+    <label for="alamat">Alamat Domisili *</label>
+    <textarea id="alamat" name="alamat" rows="3" required placeholder="Contoh: Jl. Ahmad Yani 12 Singaraja" style="width: 100%; border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; font-family: inherit; font-size: 13px;"><%= pelanggan ? pelanggan.alamat : '' %></textarea>
+  </div>
+
+  <div class="form-actions" style="margin-top: 24px;">
+    <button type="submit" class="pill-btn primary"><svg class="ic"><use href="#i-tambah"/></svg><%= pelanggan ? 'Simpan Perubahan' : 'Daftarkan Pelanggan' %></button>
+    <a href="/pelanggan" class="pill-btn mute">Batal</a>
+  </div>
+</form>
+
+<%- include('../partials/footer') %>

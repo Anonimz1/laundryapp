@@ -1,0 +1,289 @@
+<%- include('../partials/header', { title: 'Pembayaran' }) %>
+<%
+  const rp = n => 'Rp ' + Number(n || 0).toLocaleString('id-ID');
+  const fmt = d => new Date(d).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' });
+  const cicilanAktif = locals.cicilanAktif || [];
+  const lunasList = locals.lunasList || [];
+  const dibatalkan = locals.dibatalkan || [];
+%>
+
+<div class="top">
+  <div>
+    <h1>Pembayaran</h1>
+    <p class="sub">Catat dan pantau pelunasan pesanan</p>
+  </div>
+</div>
+
+<!-- Ringkasan -->
+<div class="cards four">
+  <div class="kpi">
+    <div class="kpi-icon tunai"><svg class="ic"><use href="#i-uang"/></svg></div>
+    <div>
+      <span class="kpi-label">Total Ditagih</span>
+      <span class="kpi-val"><%= rp(ringkasan.ditagih) %></span>
+    </div>
+  </div>
+  <div class="kpi">
+    <div class="kpi-icon success"><svg class="ic"><use href="#i-centang"/></svg></div>
+    <div>
+      <span class="kpi-label">Total Diterima</span>
+      <span class="kpi-val"><%= rp(ringkasan.diterima) %></span>
+    </div>
+  </div>
+  <div class="kpi">
+    <div class="kpi-icon primary"><svg class="ic"><use href="#i-grafik"/></svg></div>
+    <div>
+      <span class="kpi-label">Lunas / Cicilan Aktif</span>
+      <span class="kpi-val"><%= ringkasan.lunas %> / <%= ringkasan.sebagian %></span>
+    </div>
+  </div>
+  <div class="kpi">
+    <div class="kpi-icon warn"><svg class="ic"><use href="#i-peringatan"/></svg></div>
+    <div>
+      <span class="kpi-label">Dibatalkan</span>
+      <span class="kpi-val"><%= ringkasan.batal %></span>
+    </div>
+  </div>
+</div>
+
+<!-- Pesan -->
+<% if (err) { %>
+  <div class="alert alert-danger"><%= err %></div>
+<% } %>
+<% if (ok) { %>
+  <div class="alert alert-success"><%= ok %></div>
+<% } %>
+
+<div class="cards two">
+  <!-- Form catat pembayaran -->
+  <section class="card">
+    <div class="card-h">
+      <div><h2>Catat pembayaran</h2><p class="sub">Terima cicilan atau pelunasan pelanggan</p></div>
+    </div>
+    <% if (!belum.length) { %>
+      <div style="padding: 18px; border-radius: 12px; background: rgba(16, 185, 129, 0.08); border: 1px solid rgba(16, 185, 129, 0.25); text-align: center;">
+        <p style="margin: 0 0 8px; font-weight: 600; color: #059669;">Semua pesanan sudah lunas!</p>
+        <p style="margin: 0 0 12px; font-size: 13px; color: var(--muted);">Tidak ada tagihan tersisa saat ini.</p>
+        <a href="/pesanan/tambah" class="pill-btn primary">+ Buat Pesanan Baru</a>
+      </div>
+    <% } else { %>
+      <form method="POST" action="/pembayaran" class="form-pay">
+        <div class="form-group">
+          <label for="id_pesanan">Pesanan <span class="req">*</span></label>
+          <select name="id_pesanan" id="id_pesanan" required class="form-control" onchange="isiSisa(this)">
+            <option value="">-- Pilih pesanan --</option>
+            <% belum.forEach(p => { const sisa = p.total - p.dibayar; %>
+              <option value="<%= p.id_pesanan %>" data-sisa="<%= sisa %>">
+                #<%= p.id_pesanan %> - <%= p.nama %> (Sisa <%= rp(sisa) %>)
+              </option>
+            <% }) %>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="jumlah">Jumlah bayar <span class="req">*</span></label>
+          <input type="text" inputmode="numeric" name="jumlah" id="jumlah" required class="form-control rupiah-input" placeholder="50.000">
+        </div>
+        <div class="form-group">
+          <label for="metode">Metode <span class="req">*</span></label>
+          <select name="metode" id="metode" required class="form-control">
+            <option value="">-- Pilih metode --</option>
+            <option value="tunai">Tunai</option>
+            <option value="QRIS">QRIS</option>
+          </select>
+        </div>
+        <button type="submit" class="btn btn-primary">Catat Pembayaran</button>
+      </form>
+      <script>
+        function isiSisa(sel) {
+          const opt = sel.options[sel.selectedIndex];
+          const inp = document.getElementById('jumlah');
+          if (opt && opt.dataset.sisa) {
+            inp.value = Number(opt.dataset.sisa).toLocaleString('id-ID');
+          }
+        }
+      </script>
+    <% } %>
+  </section>
+
+  <!-- Pesanan belum lunas -->
+  <section class="card">
+    <div class="card-h">
+      <div><h2>Pesanan belum lunas</h2><p class="sub">Prioritas penagihan</p></div>
+    </div>
+    <% if (!belum.length) { %>
+      <p class="empty">Semua pesanan sudah lunas! 🎉</p>
+    <% } else { %>
+      <div class="table-scroll">
+        <table class="table">
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Pelanggan</th>
+              <th>Tanggal</th>
+              <th>Total</th>
+              <th>Dibayar</th>
+              <th>Sisa</th>
+            </tr>
+          </thead>
+          <tbody>
+            <% belum.forEach(p => { const sisa = p.total - p.dibayar; %>
+              <tr>
+                <td><a href="/pesanan/<%= p.id_pesanan %>">#<%= p.id_pesanan %></a></td>
+                <td><%= p.nama %></td>
+                <td><%= fmt(p.tgl_masuk) %></td>
+                <td><%= rp(p.total) %></td>
+                <td><%= rp(p.dibayar) %></td>
+                <td><strong class="text-warn"><%= rp(sisa) %></strong></td>
+              </tr>
+            <% }) %>
+          </tbody>
+        </table>
+      </div>
+    <% } %>
+  </section>
+</div>
+
+<!-- Tabbed Pembayaran: Cicilan Berjalan | Lunas | Trash Bin (Dibatalkan) -->
+<section class="card">
+  <div class="card-h" style="flex-wrap: wrap; gap: 12px;">
+    <div>
+      <h2>Daftar Pembayaran</h2>
+      <p class="sub">Cicilan aktif, pesanan lunas, dan riwayat yang dibatalkan (trash bin)</p>
+    </div>
+    <div class="seg" id="tab-bayar">
+      <button type="button" class="on" data-tab="cicilan">Cicilan Aktif (<%= cicilanAktif.length %>)</button>
+      <button type="button" data-tab="lunas">Lunas (<%= lunasList.length %>)</button>
+      <button type="button" data-tab="batal">Trash Bin (<%= dibatalkan.length %>)</button>
+    </div>
+  </div>
+
+  <!-- Tab 1: Cicilan Aktif (hilang otomatis jika pesanan sudah lunas) -->
+  <div class="tab-panel" data-panel="cicilan">
+    <% if (!cicilanAktif.length) { %>
+      <p class="empty">Tidak ada cicilan berjalan. Semua pesanan sudah lunas!</p>
+    <% } else { %>
+      <div class="table-scroll">
+        <table class="table">
+          <thead>
+            <tr>
+              <th>Cicilan</th>
+              <th>Pesanan</th>
+              <th>Pelanggan</th>
+              <th>Metode</th>
+              <th>Dibayar</th>
+              <th>Sisa Tagihan</th>
+              <th>Tanggal</th>
+              <th>Aksi</th>
+            </tr>
+          </thead>
+          <tbody>
+            <% cicilanAktif.forEach(r => { %>
+              <tr>
+                <td>Ke-<%= r.cicilan_ke %></td>
+                <td><a href="/pesanan/<%= r.id_pesanan %>">#<%= r.id_pesanan %></a></td>
+                <td><%= r.nama %></td>
+                <td><span class="badge badge-<%= r.metode %>"><%= r.metode %></span></td>
+                <td><%= rp(r.jumlah) %></td>
+                <td><span class="pill warn"><%= rp(r.sisa) %></span></td>
+                <td><%= fmt(r.tgl_bayar) %></td>
+                <td>
+                  <form method="POST" action="/pembayaran/<%= r.id_pembayaran %>/batal" onsubmit="return confirm('Pindahkan cicilan ini ke Trash Bin (Dibatalkan)?')">
+                    <button type="submit" class="pill-btn mute" style="padding: 4px 10px; font-size: 12px; color: #ef4444;">Batalkan</button>
+                  </form>
+                </td>
+              </tr>
+            <% }) %>
+          </tbody>
+        </table>
+      </div>
+    <% } %>
+  </div>
+
+  <!-- Tab 2: Lunas -->
+  <div class="tab-panel" data-panel="lunas" hidden>
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+      <small style="color: var(--muted);">Pesanan yang telah lunas otomatis dipindahkan ke sini dan ke halaman Laporan.</small>
+      <a href="/laporan" class="btn-link">Lihat di Laporan →</a>
+    </div>
+    <% if (!lunasList.length) { %>
+      <p class="empty">Belum ada pesanan yang lunas.</p>
+    <% } else { %>
+      <div class="table-scroll">
+        <table class="table">
+          <thead>
+            <tr>
+              <th>Pesanan</th>
+              <th>Pelanggan</th>
+              <th>Tgl Lunas</th>
+              <th>Total Tagihan</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            <% lunasList.forEach(l => { %>
+              <tr>
+                <td><a href="/pesanan/<%= l.id_pesanan %>">#<%= l.id_pesanan %></a></td>
+                <td><b><%= l.nama %></b></td>
+                <td><%= l.tgl_lunas ? fmt(l.tgl_lunas) : fmt(l.tgl_masuk) %></td>
+                <td><b><%= rp(l.total) %></b></td>
+                <td><span class="pill">Lunas</span></td>
+              </tr>
+            <% }) %>
+          </tbody>
+        </table>
+      </div>
+    <% } %>
+  </div>
+
+  <!-- Tab 3: Trash Bin (Dibatalkan) -->
+  <div class="tab-panel" data-panel="batal" hidden>
+    <% if (!dibatalkan.length) { %>
+      <p class="empty">Trash bin kosong. Tidak ada pembayaran yang dibatalkan.</p>
+    <% } else { %>
+      <div class="table-scroll">
+        <table class="table">
+          <thead>
+            <tr>
+              <th>Cicilan</th>
+              <th>Pesanan</th>
+              <th>Pelanggan</th>
+              <th>Metode</th>
+              <th>Jumlah</th>
+              <th>Tanggal</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            <% dibatalkan.forEach(r => { %>
+              <tr style="opacity: 0.75;">
+                <td>Ke-<%= r.cicilan_ke %></td>
+                <td><a href="/pesanan/<%= r.id_pesanan %>">#<%= r.id_pesanan %></a></td>
+                <td><%= r.nama %></td>
+                <td><span class="badge badge-<%= r.metode %>"><%= r.metode %></span></td>
+                <td><s><%= rp(r.jumlah) %></s></td>
+                <td><%= fmt(r.tgl_bayar) %></td>
+                <td><span class="pill bad">Dibatalkan</span></td>
+              </tr>
+            <% }) %>
+          </tbody>
+        </table>
+      </div>
+    <% } %>
+  </div>
+</section>
+
+<script>
+  const tabEl = document.getElementById('tab-bayar');
+  if (tabEl) {
+    tabEl.addEventListener('click', e => {
+      const btn = e.target.closest('button[data-tab]');
+      if (!btn) return;
+      tabEl.querySelectorAll('button').forEach(b => b.classList.toggle('on', b === btn));
+      document.querySelectorAll('.tab-panel').forEach(p => {
+        p.hidden = p.dataset.panel !== btn.dataset.tab;
+      });
+    });
+  }
+</script>
+
+<%- include('../partials/footer') %>

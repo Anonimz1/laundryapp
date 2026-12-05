@@ -1,0 +1,55 @@
+<%- include('../partials/header', { title: 'Pengeluaran' }) %>
+
+<div class="top">
+  <div>
+    <h1>Pengeluaran</h1>
+    <p class="sub"><%= rows.length %> catatan pengeluaran</p>
+  </div>
+  <div class="actions">
+    <a class="pill-btn" href="/pengeluaran/tambah"><svg class="ic"><use href="#i-tambah"/></svg>Tambah Pengeluaran</a>
+  </div>
+</div>
+
+<% if (error) { %>
+  <div class="alert bad"><%= error %></div>
+<% } %>
+
+<% if (success) { %>
+  <div class="alert"><%= success %></div>
+<% } %>
+
+<table class="table">
+  <thead>
+    <tr>
+      <th>Jenis</th>
+      <th>Tanggal</th>
+      <th>Keterangan</th>
+      <th style="text-align:right">Jumlah</th>
+      <th>Metode</th>
+      <th style="text-align:right">Aksi</th>
+    </tr>
+  </thead>
+  <tbody>
+    <% if (rows.length === 0) { %>
+      <tr><td colspan="6" style="text-align:center"><p class="empty">Belum ada data pengeluaran</p></td></tr>
+    <% } else { %>
+      <% rows.forEach(row => { %>
+        <tr>
+          <td><b><%= row.jenis_pengeluaran %></b></td>
+          <td><%= new Date(row.tgl_pengeluaran).toLocaleDateString('id-ID') %></td>
+          <td><%= row.keterangan || '-' %></td>
+          <td style="text-align:right">Rp <%= Number(row.jumlah).toLocaleString('id-ID') %></td>
+          <td><span class="badge"><%= row.metode %></span></td>
+          <td style="text-align:right">
+            <a href="/pengeluaran/<%= row.id_pengeluaran %>/edit" class="btn-link">Edit</a>
+            <form method="POST" action="/pengeluaran/<%= row.id_pengeluaran %>/hapus" style="display:inline;" onsubmit="return confirm('Yakin hapus pengeluaran ini?')">
+              <button type="submit" class="link-danger">Hapus</button>
+            </form>
+          </td>
+        </tr>
+      <% }); %>
+    <% } %>
+  </tbody>
+</table>
+
+<%- include('../partials/footer') %>

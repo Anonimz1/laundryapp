@@ -1,0 +1,312 @@
+<%- include('../partials/header', { title: 'Detail Pesanan #' + pesanan.id_pesanan }) %>
+
+<div class="top">
+  <div>
+    <h1>Detail Pesanan #<%= pesanan.id_pesanan %></h1>
+    <p class="sub"><%= pesanan.nama_pelanggan %> · <%= pesanan.no_hp %></p>
+  </div>
+  <div class="actions" style="display: flex; gap: 8px;">
+    <a class="pill-btn mute" href="/pesanan">← Kembali</a>
+    <% if (pembayaran.length === 0) { %>
+      <form action="/pesanan/<%= pesanan.id_pesanan %>/hapus" method="POST" onsubmit="return confirm('Yakin ingin menghapus pesanan #<%= pesanan.id_pesanan %>?')">
+        <button type="submit" class="pill-btn mute" style="color: #ef4444; border-color: rgba(239,68,68,0.3);">Hapus Pesanan</button>
+      </form>
+    <% } %>
+  </div>
+</div>
+
+<% if (error) { %>
+  <div class="alert bad"><%= error %></div>
+<% } %>
+
+<% if (success) { %>
+  <div class="alert"><%= success %></div>
+<% } %>
+
+<div class="cards two" style="margin-bottom: 20px;">
+  <!-- Info Pelanggan -->
+  <section class="card">
+    <h3>Informasi Pelanggan</h3>
+    <div class="row" style="padding: 0.75rem 0; border-bottom: 1px solid var(--line);">
+      <div class="av"><%= pesanan.nama_pelanggan.charAt(0).toUpperCase() %></div>
+      <div class="who">
+        <b><%= pesanan.nama_pelanggan %></b>
+        <small><%= pesanan.no_hp %></small>
+      </div>
+    </div>
+    <div style="padding: 0.75rem 0;">
+      <small style="color: var(--muted);">Alamat</small>
+      <p style="margin: 0.25rem 0 0;"><%= pesanan.alamat_pelanggan %></p>
+    </div>
+  </section>
+
+  <!-- Status Pesanan -->
+  <section class="card">
+    <h3>Status Pesanan</h3>
+    <table class="info-table">
+      <tr>
+        <td><small>Tanggal Masuk</small></td>
+        <td><b><%= new Date(pesanan.tgl_masuk).toLocaleDateString('id-ID') %></b></td>
+      </tr>
+      <tr>
+        <td><small>Tanggal Selesai</small></td>
+        <td><b><%= pesanan.tgl_selesai ? new Date(pesanan.tgl_selesai).toLocaleDateString('id-ID') : '-' %></b></td>
+      </tr>
+      <tr>
+        <td><small>Status Cucian</small></td>
+        <td>
+          <span class="pill <%= 
+            pesanan.kode_state === 'selesai' ? '' : 
+            pesanan.kode_state === 'siap' ? '' : 
+            pesanan.kode_state === 'diterima' ? 'mute' : 
+            'warn' 
+          %>">
+            <%= pesanan.status_cucian %>
+          </span>
+        </td>
+      </tr>
+    </table>
+
+    <% const steps = [
+      { k: 'diterima', l: '1. Diterima' },
+      { k: 'dicuci', l: '2. Dicuci' },
+      { k: 'disetrika', l: '3. Disetrika' },
+      { k: 'siap', l: '4. Siap' },
+      { k: 'selesai', l: '5. Selesai' }
+    ]; const curIdx = steps.findIndex(s => s.k === pesanan.kode_state); %>
+    <form action="/pesanan/<%= pesanan.id_pesanan %>/status" method="POST" style="margin-top: 14px;">
+      <small style="display: block; color: var(--muted); margin-bottom: 8px;">Klik tahap berikutnya untuk memperbarui status:</small>
+      <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+        <% steps.forEach((st, idx) => { const done = idx <= curIdx; const canClick = idx > curIdx; %>
+          <button
+            type="submit"
+            name="kode"
+            value="<%= st.k %>"
+            class="pill <%= done ? '' : 'mute' %>"
+            <%= canClick ? '' : 'disabled' %>
+            style="font-size: 12px; padding: 6px 12px; border: 1px solid var(--line); cursor: <%= canClick ? 'pointer' : 'default' %>; <%= idx === curIdx ? 'outline: 2px solid #4f46e5; opacity: 1;' : '' %> <%= canClick ? 'background: #fff;' : '' %>">
+            <%= st.l %>
+          </button>
+        <% }); %>
+      </div>
+    </form>
+  </section>
+</div>
+
+<% if (detail_layanan.length > 0) { %>
+  <section class="card" style="margin-bottom: 20px;">
+    <h3>Detail Layanan</h3>
+    <table class="table">
+      <thead>
+        <tr>
+          <th>Layanan</th>
+          <th>Jumlah</th>
+          <th>Harga Satuan</th>
+          <th style="text-align:right">Subtotal</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% detail_layanan.forEach(dl => { %>
+          <tr>
+            <td><b><%= dl.nama_layanan %></b></td>
+            <td><%= dl.jumlah %> <%= dl.satuan %></td>
+            <td>Rp <%= Number(dl.harga_satuan).toLocaleString('id-ID') %></td>
+            <td style="text-align:right"><b>Rp <%= Number(dl.subtotal).toLocaleString('id-ID') %></b></td>
+          </tr>
+        <% }); %>
+      </tbody>
+    </table>
+  </section>
+<% } %>
+
+<% if (detail_produk.length > 0) { %>
+  <section class="card" style="margin-bottom: 20px;">
+    <h3>Detail Produk</h3>
+    <table class="table">
+      <thead>
+        <tr>
+          <th>Produk</th>
+          <th>Qty</th>
+          <th>Harga Satuan</th>
+          <th style="text-align:right">Subtotal</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% detail_produk.forEach(dp => { %>
+          <tr>
+            <td><b><%= dp.nama_produk %></b></td>
+            <td><%= dp.qty %></td>
+            <td>Rp <%= Number(dp.harga_satuan).toLocaleString('id-ID') %></td>
+            <td style="text-align:right"><b>Rp <%= Number(dp.subtotal).toLocaleString('id-ID') %></b></td>
+          </tr>
+        <% }); %>
+      </tbody>
+    </table>
+  </section>
+<% } %>
+
+<section class="card" style="margin-bottom: 20px;">
+  <h3>Pengiriman (Maks 2.0 km)</h3>
+  <% if (pengiriman.length > 0) { %>
+    <table class="table">
+      <thead>
+        <tr>
+          <th>Jenis</th>
+          <th>Alamat</th>
+          <th>Jarak</th>
+          <th>Biaya</th>
+          <th>Status</th>
+          <th>Ubah Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% pengiriman.forEach(pg => { %>
+          <tr>
+            <td><%= pg.jenis %></td>
+            <td><%= pg.alamat %></td>
+            <td><%= pg.jarak_km %> km</td>
+            <td>Rp <%= Number(pg.biaya).toLocaleString('id-ID') %></td>
+            <td><span class="pill <%= pg.status === 'selesai' ? '' : 'warn' %>"><%= pg.nama_state %></span></td>
+            <td>
+              <form action="/pesanan/<%= pesanan.id_pesanan %>/pengiriman/<%= pg.id_pengiriman %>/status" method="POST" style="display: flex; gap: 6px; flex-wrap: wrap;">
+                <select name="kode" style="padding: 6px 10px; border: 1px solid var(--line); border-radius: 8px; font-size: 12px;">
+                  <option value="dijadwalkan" <%= pg.status === 'dijadwalkan' ? 'selected' : '' %>>Dijadwalkan</option>
+                  <option value="dalam_perjalanan" <%= pg.status === 'dalam_perjalanan' ? 'selected' : '' %>>Dalam perjalanan</option>
+                  <option value="selesai" <%= pg.status === 'selesai' ? 'selected' : '' %>>Selesai</option>
+                </select>
+                <input type="text" name="keterangan" placeholder="Catatan jadwal (misal: 10:00)" style="padding: 6px 10px; border: 1px solid var(--line); border-radius: 8px; font-size: 12px; min-width: 170px;">
+                <button type="submit" class="pill-btn mute" style="padding: 6px 10px; font-size: 12px;">Simpan</button>
+              </form>
+            </td>
+          </tr>
+        <% }); %>
+      </tbody>
+    </table>
+  <% } else { %>
+    <p class="muted" style="margin-bottom: 12px;">Belum ada jadwal jemput/antar untuk pesanan ini.</p>
+  <% } %>
+  <% if (!pengiriman.some(pg => pg.jenis === 'antar')) { %>
+    <form action="/pesanan/<%= pesanan.id_pesanan %>/pengiriman" method="POST" style="margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); display: flex; gap: 8px; flex-wrap: wrap; align-items: flex-end;">
+      <input type="hidden" name="jenis" value="antar">
+      <div style="flex: 1; min-width: 200px;">
+        <label style="display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px;">Jadwalkan Pengantaran (setelah pembayaran terkonfirmasi)</label>
+        <input type="text" name="alamat" value="<%= pesanan.alamat_pelanggan %>" required placeholder="Alamat pengantaran" style="width: 100%; padding: 6px 10px; border: 1px solid var(--line); border-radius: 8px; font-size: 13px;">
+      </div>
+      <div>
+        <label style="display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px;">Jarak (km)</label>
+        <input type="number" name="jarak_km" step="0.1" min="0.1" max="2.0" value="1.0" required style="width: 90px; padding: 6px 10px; border: 1px solid var(--line); border-radius: 8px; font-size: 13px;">
+      </div>
+      <div>
+        <label style="display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px;">Ongkir (Rp)</label>
+        <input type="number" name="biaya" value="5000" min="0" required style="width: 110px; padding: 6px 10px; border: 1px solid var(--line); border-radius: 8px; font-size: 13px;">
+      </div>
+      <button type="submit" class="pill-btn primary" style="padding: 7px 14px; font-size: 13px;">Jadwalkan Antar</button>
+    </form>
+  <% } %>
+</section>
+
+<section class="card">
+  <h3>Pembayaran</h3>
+  <table class="info-table" style="margin-bottom: 1.5rem;">
+    <tr>
+      <td><small>Total Pesanan</small></td>
+      <td><b style="font-size: 1.25rem;">Rp <%= Number(pesanan.total).toLocaleString('id-ID') %></b></td>
+    </tr>
+    <tr>
+      <td><small>Sudah Dibayar</small></td>
+      <td><b>Rp <%= Number(total_dibayar).toLocaleString('id-ID') %></b></td>
+    </tr>
+    <tr>
+      <td><small>Sisa</small></td>
+      <td>
+        <b class="<%= sisa > 0 ? 'text-danger' : 'text-success' %>" style="font-size: 1.25rem;">
+          Rp <%= Number(sisa).toLocaleString('id-ID') %>
+        </b>
+      </td>
+    </tr>
+  </table>
+
+  <% if (pembayaran.length > 0) { %>
+    <h4>Riwayat Pembayaran (Cicilan)</h4>
+    <table class="table">
+      <thead>
+        <tr>
+          <th>Cicilan</th>
+          <th>Tanggal</th>
+          <th>Metode</th>
+          <th>Jumlah</th>
+          <th>Sisa</th>
+          <th>Status</th>
+          <th>Aksi</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% pembayaran.forEach(b => { %>
+          <tr>
+            <td>#<%= b.cicilan_ke %></td>
+            <td><%= new Date(b.tgl_bayar).toLocaleDateString('id-ID') %></td>
+            <td><span class="badge-method <%= b.metode %>"><%= b.metode.toUpperCase() %></span></td>
+            <td><b>Rp <%= Number(b.jumlah).toLocaleString('id-ID') %></b></td>
+            <td>Rp <%= Number(b.sisa_setelah_cicilan).toLocaleString('id-ID') %></td>
+            <td>
+              <span class="pill <%= b.status === 'Lunas' ? '' : b.status === 'Dibatalkan' ? 'bad' : 'warn' %>">
+                <%= b.status %>
+              </span>
+            </td>
+            <td>
+              <% if (b.status !== 'Dibatalkan') { %>
+                <form action="/pesanan/<%= pesanan.id_pesanan %>/bayar/<%= b.id_pembayaran %>/batal" method="POST" onsubmit="return confirm('Batalkan cicilan ini?')">
+                  <button type="submit" class="pill-btn mute" style="padding: 4px 10px; font-size: 12px; color: #ef4444;">Batalkan</button>
+                </form>
+              <% } else { %>
+                -
+              <% } %>
+            </td>
+          </tr>
+        <% }); %>
+      </tbody>
+    </table>
+  <% } %>
+
+  <% if (sisa > 0) { %>
+    <h4 style="margin-top: 1.5rem;">Catat Pembayaran</h4>
+    <form action="/pesanan/<%= pesanan.id_pesanan %>/bayar" method="POST" style="display: flex; gap: 0.75rem; margin-top: 0.75rem; flex-wrap: wrap;">
+      <select name="metode" required style="width: 150px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 12px; font-family: inherit;">
+        <option value="tunai">Tunai</option>
+        <option value="QRIS">QRIS</option>
+      </select>
+      <input type="text" inputmode="numeric" name="jumlah" class="rupiah-input" value="<%= Math.round(sisa).toLocaleString('id-ID') %>" placeholder="50.000" required style="flex: 1; min-width: 160px; max-width: 240px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 12px; font-family: inherit;">
+      <button type="submit" class="pill-btn primary">Bayar Rp <%= Number(sisa).toLocaleString('id-ID') %></button>
+    </form>
+  <% } %>
+</section>
+
+<% if (typeof riwayat_status !== 'undefined' && riwayat_status.length > 0) { %>
+  <section class="card" style="margin-top: 20px;">
+    <h3>Riwayat Status (Pelacakan)</h3>
+    <table class="table">
+      <thead>
+        <tr>
+          <th>Waktu</th>
+          <th>Proses</th>
+          <th>Referensi</th>
+          <th>Status</th>
+          <th>Keterangan</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% riwayat_status.forEach(rs => { %>
+          <tr>
+            <td><%= new Date(rs.waktu).toLocaleString('id-ID') %></td>
+            <td><span class="pill mute"><%= rs.proses %></span></td>
+            <td><%= rs.referensi %></td>
+            <td><b><%= rs.nama_state %></b></td>
+            <td><%= rs.keterangan %></td>
+          </tr>
+        <% }); %>
+      </tbody>
+    </table>
+  </section>
+<% } %>
+
+<%- include('../partials/footer') %>

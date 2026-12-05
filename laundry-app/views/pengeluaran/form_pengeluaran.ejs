@@ -1,0 +1,63 @@
+<%- include('../partials/header', { title: action === 'tambah' ? 'Tambah Pengeluaran' : 'Edit Pengeluaran' }) %>
+
+<div class="top">
+  <div>
+    <h1><%= action === 'tambah' ? 'Tambah Pengeluaran' : 'Edit Pengeluaran' %></h1>
+    <p class="sub">Catat pengeluaran operasional</p>
+  </div>
+  <div class="actions">
+    <a class="pill-btn mute" href="/pengeluaran">Kembali</a>
+  </div>
+</div>
+
+<% if (error) { %>
+  <div class="alert bad"><%= error %></div>
+<% } %>
+
+<form action="<%= action === 'tambah' ? '/pengeluaran' : '/pengeluaran/' + pengeluaran.id_pengeluaran %>" method="POST" class="form">
+  <section class="card">
+    <div class="form-group">
+      <label for="jenis_pengeluaran">Jenis Pengeluaran *</label>
+      <select id="jenis_pengeluaran" name="jenis_pengeluaran" required>
+        <option value="">-- Pilih Jenis --</option>
+        <% jenisOptions.forEach(j => { %>
+          <option value="<%= j %>" <%= pengeluaran && pengeluaran.jenis_pengeluaran === j ? 'selected' : '' %>><%= j %></option>
+        <% }); %>
+      </select>
+    </div>
+
+    <div class="form-group">
+      <label for="tgl_pengeluaran">Tanggal *</label>
+      <input type="date" id="tgl_pengeluaran" name="tgl_pengeluaran" required
+        value="<%= pengeluaran ? (pengeluaran.tgl_pengeluaran instanceof Date ? pengeluaran.tgl_pengeluaran.toISOString().split('T')[0] : pengeluaran.tgl_pengeluaran) : new Date().toISOString().split('T')[0] %>">
+    </div>
+
+    <div class="form-group">
+      <label for="keterangan">Keterangan</label>
+      <textarea id="keterangan" name="keterangan" rows="2"><%= pengeluaran ? pengeluaran.keterangan || '' : '' %></textarea>
+    </div>
+
+    <div class="form-group">
+      <label for="jumlah">Jumlah (Rp) *</label>
+      <input type="text" inputmode="numeric" id="jumlah" name="jumlah" class="rupiah-input" required
+        value="<%= pengeluaran ? Math.round(pengeluaran.jumlah).toLocaleString('id-ID') : '' %>" placeholder="50.000">
+    </div>
+
+    <div class="form-group">
+      <label for="metode">Metode Pembayaran *</label>
+      <select id="metode" name="metode" required>
+        <option value="">-- Pilih Metode --</option>
+        <% metodeOptions.forEach(m => { %>
+          <option value="<%= m %>" <%= pengeluaran && pengeluaran.metode === m ? 'selected' : '' %>><%= m %></option>
+        <% }); %>
+      </select>
+    </div>
+  </section>
+
+  <div class="form-actions">
+    <button type="submit" class="pill-btn"><svg class="ic"><use href="#i-tambah"/></svg><%= action === 'tambah' ? 'Simpan' : 'Update' %></button>
+    <a href="/pengeluaran" class="pill-btn mute">Batal</a>
+  </div>
+</form>
+
+<%- include('../partials/footer') %>

@@ -1,0 +1,113 @@
+<%- include('../partials/header', { title: 'Pesanan' }) %>
+
+<div class="top">
+  <div>
+    <h1>Pesanan</h1>
+    <p class="sub"><%= rows.length %> pesanan tercatat</p>
+  </div>
+  <div class="actions" style="display: flex; gap: 10px; align-items: center;">
+    <form action="/pesanan" method="GET" style="display: flex; gap: 6px;">
+      <input type="text" name="no_hp" value="<%= typeof no_hp !== 'undefined' ? no_hp : '' %>" placeholder="Lacak No. HP..." style="padding: 8px 12px; border: 1px solid var(--line); border-radius: 999px; font-size: 13px;">
+      <button type="submit" class="pill-btn mute">Lacak</button>
+      <% if (typeof no_hp !== 'undefined' && no_hp) { %>
+        <a href="/pesanan" class="pill-btn mute">Reset</a>
+      <% } %>
+    </form>
+    <a class="pill-btn" href="/pesanan/tambah"><svg class="ic"><use href="#i-tambah"/></svg>Buat Pesanan</a>
+  </div>
+</div>
+
+<% if (typeof lacak !== 'undefined' && lacak.length > 0) { %>
+  <section class="card" style="margin-bottom: 20px;">
+    <h3>Riwayat Pelacakan Status (<%= no_hp %>)</h3>
+    <table class="table">
+      <thead>
+        <tr>
+          <th>Nota</th>
+          <th>Waktu</th>
+          <th>Proses</th>
+          <th>Referensi</th>
+          <th>Status</th>
+          <th>Keterangan</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% lacak.forEach(item => { %>
+          <tr>
+            <td><a href="/pesanan/<%= item.id_pesanan %>" class="btn-link">#<%= item.id_pesanan %></a></td>
+            <td><%= new Date(item.waktu).toLocaleString('id-ID') %></td>
+            <td><span class="pill mute"><%= item.proses %></span></td>
+            <td><%= item.referensi %></td>
+            <td><b><%= item.nama_state %></b></td>
+            <td><%= item.keterangan %></td>
+          </tr>
+        <% }); %>
+      </tbody>
+    </table>
+  </section>
+<% } %>
+
+<% if (error) { %>
+  <div class="alert bad"><%= error %></div>
+<% } %>
+
+<% if (success) { %>
+  <div class="alert"><%= success %></div>
+<% } %>
+
+<table class="table">
+  <thead>
+    <tr>
+      <th>Pelanggan</th>
+      <th>Tgl Masuk</th>
+      <th>Status Cucian</th>
+      <th>Pembayaran</th>
+      <th>Total</th>
+      <th style="text-align:right">Aksi</th>
+    </tr>
+  </thead>
+  <tbody>
+    <% if (rows.length === 0) { %>
+      <tr>
+        <td colspan="6" style="text-align: center;"><p class="empty">Belum ada pesanan</p></td>
+      </tr>
+    <% } else { %>
+      <% rows.forEach(row => { const total = Number(row.total || 0); const dibayar = Number(row.dibayar || 0); const sisa = total - dibayar; %>
+        <tr>
+          <td>
+            <div class="nm">
+              <div class="av"><%= row.nama_pelanggan.charAt(0).toUpperCase() %></div>
+              <div><b><%= row.nama_pelanggan %></b><small>#<%= row.id_pesanan %> · <%= row.no_hp %></small></div>
+            </div>
+          </td>
+          <td><%= new Date(row.tgl_masuk).toLocaleDateString('id-ID') %></td>
+          <td>
+            <span class="pill <%= 
+              row.kode_state === 'selesai' ? '' : 
+              row.kode_state === 'siap' ? '' : 
+              row.kode_state === 'diterima' ? 'mute' : 
+              'warn' 
+            %>">
+              <%= row.status_cucian %>
+            </span>
+          </td>
+          <td>
+            <% if (total > 0 && sisa <= 0) { %>
+              <span class="pill">Lunas</span>
+            <% } else if (dibayar > 0) { %>
+              <span class="pill warn">Sisa Rp <%= sisa.toLocaleString('id-ID') %></span>
+            <% } else { %>
+              <span class="pill bad">Belum Bayar</span>
+            <% } %>
+          </td>
+          <td><b>Rp <%= total.toLocaleString('id-ID') %></b></td>
+          <td style="text-align:right">
+            <a href="/pesanan/<%= row.id_pesanan %>" class="btn-link">Detail</a>
+          </td>
+        </tr>
+      <% }); %>
+    <% } %>
+  </tbody>
+</table>
+
+<%- include('../partials/footer') %>

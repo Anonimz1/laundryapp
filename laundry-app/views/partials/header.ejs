@@ -1,0 +1,84 @@
+<%
+  const menuUtama = [
+    { key: 'dashboard', href: '/',          label: 'Dashboard' },
+    { key: 'pesanan',   href: '/pesanan',   label: 'Pesanan',   badge: locals.aktif },
+    { key: 'pelanggan', href: '/pelanggan', label: 'Pelanggan' },
+    { key: 'layanan',   href: '/layanan',   label: 'Layanan' },
+    { key: 'produk',    href: '/produk',    label: 'Produk' },
+  ];
+  const menuLain = [
+    { key: 'pembayaran', href: '/pembayaran', label: 'Pembayaran' },
+    { key: 'pengeluaran', href: '/pengeluaran', label: 'Pengeluaran' },
+    { key: 'laporan',    href: '/laporan',    label: 'Laporan' },
+  ];
+  const aktifKey = locals.active || 'dashboard';
+%><!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title><%= title %> · Clean Up Laundry</title>
+  <link rel="icon" type="image/png" href="/img/logo.png?v=2">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<%- include('icons') %>
+<div class="frame">
+  <aside class="side">
+    <div class="brand">
+      <div class="brand-logo" style="overflow: visible; padding: 0; background: transparent; border: none; box-shadow: none;">
+        <img src="/img/logo.png?v=2" alt="Clean Up Laundry" style="width: 100%; height: 100%; object-fit: contain;" onerror="this.onerror=null; this.src='/img/counter.png';">
+      </div>
+      <div>
+        <div class="brand-title">Clean Up Laundry</div>
+        <small class="brand-sub">Sistem Operasional & Kasir</small>
+      </div>
+    </div>
+
+    <div class="me">
+      <div class="face">AL</div>
+      <div class="me-info">
+        <b>Admin Laundry</b>
+        <small><span class="online-dot"></span>Online · Owner</small>
+      </div>
+    </div>
+
+    <h6>MENU UTAMA</h6>
+    <nav class="nav">
+      <% menuUtama.forEach(m => { %>
+        <a href="<%= m.href %>" class="<%= aktifKey === m.key ? 'on' : '' %>">
+          <svg class="ic"><use href="#i-<%= m.key %>"/></svg>
+          <span><%= m.label %></span>
+          <% if (m.badge) { %><span class="badge"><%= m.badge %></span><% } %>
+        </a>
+      <% }) %>
+    </nav>
+
+    <h6>ANALITIK & KEUANGAN</h6>
+    <nav class="nav">
+      <% menuLain.forEach(m => { %>
+        <a href="<%= m.href %>" class="<%= aktifKey === m.key ? 'on' : '' %>">
+          <svg class="ic"><use href="#i-<%= m.key %>"/></svg>
+          <span><%= m.label %></span>
+        </a>
+      <% }) %>
+    </nav>
+  </aside>
+  <main class="main">
+    <% if (typeof notifKeterlambatan !== 'undefined' && notifKeterlambatan.length > 0) { %>
+      <div class="alert" style="background: rgba(245, 158, 11, 0.12); border: 1px solid rgba(245, 158, 11, 0.35); color: #92400e; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 18px;">
+        <div>
+          <strong>Pengingat Harian (<%= notifKeterlambatan.length %> pesanan):</strong>
+          Segera cek & update status agar tidak terlambat:
+          <% notifKeterlambatan.forEach((n, idx) => { const sj = Number(n.sisa_jam); %>
+            <a href="/pesanan/<%= n.id_pesanan %>" style="font-weight: 700; color: #b45309; text-decoration: underline; margin-left: 6px;">
+              #<%= n.id_pesanan %> <%= n.nama %> (<%= sj < 0 ? 'Telat ' + Math.abs(sj) + ' jam' : 'Sisa ' + sj + ' jam' %>)
+            </a><%= idx < notifKeterlambatan.length - 1 ? ',' : '' %>
+          <% }) %>
+        </div>
+        <a href="/laporan" class="pill-btn mute" style="padding: 4px 10px; font-size: 12px;">Lihat Laporan</a>
+      </div>
+    <% } %>

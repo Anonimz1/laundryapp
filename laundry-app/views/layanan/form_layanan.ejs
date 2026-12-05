@@ -1,0 +1,48 @@
+<%- include('../partials/header', { title: (layanan ? 'Edit' : 'Tambah') + ' Layanan' }) %>
+
+<div class="top">
+  <div>
+    <h1><%= layanan ? 'Edit' : 'Tambah' %> Layanan</h1>
+    <p class="sub"><%= layanan ? 'Perbarui data tarif & estimasi layanan' : 'Daftarkan tarif layanan laundry baru' %></p>
+  </div>
+  <div class="actions">
+    <a class="pill-btn mute" href="/layanan">← Kembali</a>
+  </div>
+</div>
+
+<% if (error) { %>
+  <div class="alert bad"><%= error %></div>
+<% } %>
+
+<form action="<%= layanan ? `/layanan/${layanan.id_layanan}` : '/layanan' %>" method="POST" class="form card" style="max-width: 650px;">
+  <div class="form-group">
+    <label for="nama_layanan">Nama Layanan *</label>
+    <input type="text" id="nama_layanan" name="nama_layanan" value="<%= layanan ? layanan.nama_layanan : '' %>" required placeholder="Contoh: Cuci Setrika Reguler">
+  </div>
+
+  <div class="form-group">
+    <label for="harga">Harga (Rp) *</label>
+    <input type="text" inputmode="numeric" id="harga" name="harga" class="rupiah-input" value="<%= layanan ? Math.round(layanan.harga).toLocaleString('id-ID') : '' %>" required placeholder="Contoh: 8.000">
+    <small style="color: var(--muted); margin-top: 4px; display: block;">Perubahan harga otomatis dicatat ke riwayat_harga_layanan.</small>
+  </div>
+
+  <div class="form-group">
+    <label for="satuan">Satuan Hitung *</label>
+    <select id="satuan" name="satuan" required>
+      <option value="kg" <%= layanan && layanan.satuan === 'kg' ? 'selected' : '' %>>Kilogram (kg)</option>
+      <option value="pcs" <%= layanan && layanan.satuan === 'pcs' ? 'selected' : '' %>>Pieces / Satuan (pcs)</option>
+    </select>
+  </div>
+
+  <div class="form-group">
+    <label for="estimasi_hari">Estimasi Waktu Pengerjaan (Hari) *</label>
+    <input type="number" id="estimasi_hari" name="estimasi_hari" value="<%= layanan ? layanan.estimasi_hari : 2 %>" min="1" required placeholder="2">
+  </div>
+
+  <div class="form-actions" style="margin-top: 24px;">
+    <button type="submit" class="pill-btn primary"><svg class="ic"><use href="#i-tambah"/></svg><%= layanan ? 'Simpan Perubahan' : 'Tambah Layanan' %></button>
+    <a href="/layanan" class="pill-btn mute">Batal</a>
+  </div>
+</form>
+
+<%- include('../partials/footer') %>
